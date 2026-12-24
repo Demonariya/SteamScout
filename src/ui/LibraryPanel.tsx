@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
 import { majorToMinor, minorToMajor } from "../services/price-utils";
+import { getPriceInsight } from "../services/price-history";
 import { Download, FolderPlus, GitCompareArrows, Save, Trash2, Upload } from "lucide-react";
-import type { DiscoveryConfig, GameRecord, GameCollection, SavedFilterProfile, PriceWatch } from "../types/steam";
+import type { DiscoveryConfig, GameRecord, GameCollection, SavedFilterProfile, PriceWatch, PriceHistoryRecord } from "../types/steam";
 import {
-  createBackup, deleteCollection, deleteProfile, loadCollections, loadProfiles, loadPriceWatches, savePriceWatch, deletePriceWatch,
+  createBackup, deleteCollection, deleteProfile, loadCollections, loadProfiles, loadPriceWatches, loadPriceHistory, savePriceWatch, deletePriceWatch,
   parseBackup, restoreBackup, saveCollection, saveProfile, setCollectionGame
 } from "../services/storage";
 
@@ -24,11 +25,12 @@ export function LibraryPanel({ favorites, config, onApplyConfig, onImportFavorit
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
   const [priceWatches, setPriceWatches] = useState<PriceWatch[]>([]);
+  const [priceHistory, setPriceHistory] = useState<PriceHistoryRecord[]>([]);
   const [watchTargets, setWatchTargets] = useState<Record<number, string>>({});
 
   useEffect(() => {
-    void Promise.all([loadCollections(), loadProfiles(), loadPriceWatches()]).then(([c, p, w]) => {
-      setCollections(c); setProfiles(p); setPriceWatches(w);
+    void Promise.all([loadCollections(), loadProfiles(), loadPriceWatches(), loadPriceHistory()]).then(([c, p, w, h]) => {
+      setCollections(c); setProfiles(p); setPriceWatches(w); setPriceHistory(h);
     });
   }, []);
 
@@ -77,7 +79,7 @@ export function LibraryPanel({ favorites, config, onApplyConfig, onImportFavorit
     try {
       const parsed = parseBackup(JSON.parse(await file.text()));
       await restoreBackup(parsed);
-      setCollections(parsed.collections); setProfiles(parsed.profiles); setPriceWatches(parsed.priceWatches ?? []);
+      setCollections(parsed.collections); setProfiles(parsed.profiles); setPriceWatches(parsed.priceWatches ?? []); setPriceHistory(parsed.priceHistory ?? []);
       onImportFavorites(parsed.favorites); onApplyConfig(parsed.config);
       setNotice(`Imported ${parsed.favorites.length} favorites, ${parsed.collections.length} collections and ${parsed.profiles.length} profiles. Reload the extension to refresh favorites.`);
     } catch (error) {
@@ -99,6 +101,11 @@ export function LibraryPanel({ favorites, config, onApplyConfig, onImportFavorit
       <p className="library-empty">Track favorite games and receive a browser notification when the selected Steam region reaches your target price. Checks run every 6 hours while Chrome or Edge is running.</p>
       {favorites.length === 0 ? <p className="library-empty">Add games to Favorites first to create price alerts.</p> : <div className="watch-game-list">{favorites.map(game => { const existing = priceWatches.find(item => item.appid === game.appid && item.country === config.country); const currency = game.price?.currency || config.currency; return <div className="watch-game-row" key={game.appid}><div className="watch-game-name"><strong>{game.name}</strong><small>{game.price?.final_formatted || "Current price unavailable"}</small></div><label className="watch-target"><span>{currency} target</span><input type="number" min="0" step="0.01" value={watchTargets[game.appid] ?? ""} onChange={event => setWatchTargets(current => ({...current,[game.appid]:event.target.value}))} placeholder="Target"/></label><button className="secondary-button compact-button" onClick={() => void addPriceWatch(game)} disabled={!game.price}> {existing ? "Update alert" : "Set alert"} </button>{existing && <button className="icon-button danger-button" title="Remove price alert" onClick={() => void deletePriceWatch(game.appid, config.country).then(setPriceWatches)}><Trash2 size={14}/></button>}</div>; })}</div>}
       {priceWatches.length > 0 && <div className="watch-status-list">{priceWatches.map(item => <div key={`${item.appid}-${item.country}`}><span>{item.name} · {item.country.toUpperCase()}</span><small>Target: {minorToMajor(item.targetPriceMinor, item.currency)} {item.currency} · {item.lastCheckedAt ? `Checked ${new Date(item.lastCheckedAt).toLocaleString()}` : "Waiting for first check"}</small></div>)}</div>}
+    </section>
+    <section className="library-card price-history-card">
+      <div className="library-card-heading"><div><GitCompareArrows size={17}/><h3>Price History &amp; Deal Intelligence</h3></div><span>{priceHistory.length} games</span></div>
+      <p className="library-empty">Regional snapshots are collected by Price Watch every six hours. Recorded lows are based only on the period since tracking began, not Steam's full historical price database.</p>
+      {priceHistory.length === 0 ? <p className="library-empty">No price snapshots yet. Add a Price Watch and wait for its first scheduled check.</p> : <div className="price-history-list">{priceHistory.map(record => { const insight = getPriceInsight(record); if (!insight) return null; const signal = insight.signal === "record-low" ? "Lowest observed" : insight.signal === "below-average" ? "Below observed average" : insight.signal === "above-average" ? "Above observed average" : "Collecting data"; return <article className="price-history-row" key={`${record.appid}-${record.country}`}><div className="price-history-title"><strong>{record.name}</strong><small>{record.country.toUpperCase()} · {insight.samples} snapshots · Last checked {new Date(record.points[record.points.length - 1].timestamp).toLocaleString()}</small></div><div className="price-history-metrics"><div><small>Latest</small><strong>{minorToMajor(insight.latest, record.currency).toFixed(2)} {record.currency}</strong></div><div><small>Lowest observed</small><strong>{minorToMajor(insight.lowest, record.currency).toFixed(2)} {record.currency}</strong></div><div><small>Average</small><strong>{minorToMajor(insight.average, record.currency).toFixed(2)} {record.currency}</strong></div><div><small>Change since first</small><strong>{insight.changePercent > 0 ? "+" : ""}{insight.changePercent.toFixed(1)}%</strong></div></div><span className={`deal-signal ${insight.signal}`}>{signal}</span></article>; })}</div>}
     </section>
     <div className="library-columns">
       <section className="library-card">

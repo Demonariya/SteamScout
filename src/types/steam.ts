@@ -54,3 +54,15 @@ export interface SteamScoutBackup {
   collections: GameCollection[];
   profiles: SavedFilterProfile[];
 }
+
+
+export interface PriceWatch {
+  appid: number;
+  name: string;
+  country: string;
+  currency: string;
+  targetPriceMinor: number;
+  lastPriceMinor?: number;
+  lastCheckedAt?: number;
+  notifiedAt?: number;
+}

@@ -153,7 +153,10 @@ export async function savePriceWatch(watch: import("../types/steam").PriceWatch)
   const next = current.some(item => item.appid === watch.appid && item.country === watch.country)
     ? current.map(item => item.appid === watch.appid && item.country === watch.country ? watch : item)
     : [...current, watch];
-  if (storageAvailable()) await chrome.storage.local.set({ [KEYS.priceWatches]: next });
+  if (storageAvailable()) {
+    await chrome.storage.local.set({ [KEYS.priceWatches]: next });
+    await chrome.alarms.create("steam-scout-price-watch", { delayInMinutes: 1, periodInMinutes: 360 });
+  }
   return next;
 }
 

@@ -1,4 +1,4 @@
-import type { GameRecord, SteamAppDetails, SteamSearchItem } from "../types/steam";
+import type { GameRecord, SteamAppDetails, SteamReviewSummary, SteamSearchItem } from "../types/steam";
 const BASE = "https://store.steampowered.com";
 const timeoutMs = 12_000;
 
@@ -35,6 +35,14 @@ export async function getAppDetails(appid: number, country: string, language: st
   const data = await fetchJson<Record<string, { success: boolean; data?: SteamAppDetails }>>(url.toString(), signal);
   const result = data[String(appid)];
   return result?.success ? result.data ?? null : null;
+}
+
+export async function getReviewSummary(appid: number, signal?: AbortSignal): Promise<SteamReviewSummary | undefined> {
+  const url = new URL(`${BASE}/appreviews/${appid}`);
+  url.search = new URLSearchParams({ json: "1", language: "all", num_per_page: "1", purchase_type: "all" }).toString();
+  const data = await fetchJson<{ success: number; query_summary?: { review_score: number; review_score_desc: string; total_positive: number; total_negative: number; total_reviews: number } }>(url.toString(), signal);
+  if (data.success !== 1 || !data.query_summary || data.query_summary.total_reviews <= 0) return undefined;
+  return data.query_summary;
 }
 
 export async function enrichGame(item: SteamSearchItem, country: string, language: string, signal?: AbortSignal): Promise<GameRecord> {

@@ -1,6 +1,7 @@
 import type { GameRecord, LivePlayerActivity, SteamAppDetails, SteamReviewSummary, SteamSearchItem } from "../types/steam";
 import { analyzeCommunity } from "./community-health";
 import { getCachedResponse, getSteamResponseCacheTtl, setCachedResponse } from "./request-cache";
+import { getMaxSteamRetries, getSteamRetryDelayMs, isRetryableSteamStatus } from "./retry-policy";
 const BASE = "https://store.steampowered.com";
 const timeoutMs = 12_000;
 
@@ -11,25 +12,53 @@ async function fetchJson<T>(url: string, signal?: AbortSignal): Promise<T> {
     const cached = getCachedResponse<T>(url);
     if (cached !== undefined) return cached;
   }
-  const controller = new AbortController();
-  const abortFromCaller = () => controller.abort();
-  const timer = setTimeout(() => controller.abort(), timeoutMs);
-  if (signal?.aborted) controller.abort();
-  else signal?.addEventListener("abort", abortFromCaller, { once: true });
-  try {
-    const response = await fetch(url, { signal: controller.signal, credentials: "omit", headers: { Accept: "application/json" } });
-    if (!response.ok) throw new Error(`Steam returned HTTP ${response.status}`);
-    const data = await response.json() as T;
-    if (cacheTtl > 0) setCachedResponse(url, data, cacheTtl);
-    return data;
-  } catch (error) {
-    if (signal?.aborted) throw new DOMException("The request was aborted.", "AbortError");
-    if (controller.signal.aborted) throw new Error("Steam request timed out after 12 seconds.");
-    throw error;
-  } finally {
-    clearTimeout(timer);
-    signal?.removeEventListener("abort", abortFromCaller);
+
+  for (let attempt = 0; attempt <= getMaxSteamRetries(); attempt += 1) {
+    const controller = new AbortController();
+    const abortFromCaller = () => controller.abort();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    if (signal?.aborted) controller.abort();
+    else signal?.addEventListener("abort", abortFromCaller, { once: true });
+
+    let retryDelay: number | undefined;
+    try {
+      const response = await fetch(url, { signal: controller.signal, credentials: "omit", headers: { Accept: "application/json" } });
+      if (!response.ok) {
+        if (attempt < getMaxSteamRetries() && isRetryableSteamStatus(response.status)) {
+          retryDelay = getSteamRetryDelayMs(response.headers.get("Retry-After"), attempt);
+        } else {
+          throw new Error(`Steam returned HTTP ${response.status}`);
+        }
+      } else {
+        const data = await response.json() as T;
+        if (cacheTtl > 0) setCachedResponse(url, data, cacheTtl);
+        return data;
+      }
+    } catch (error) {
+      if (signal?.aborted) throw new DOMException("The request was aborted.", "AbortError");
+      if (controller.signal.aborted) throw new Error("Steam request timed out after 12 seconds.");
+      throw error;
+    } finally {
+      clearTimeout(timer);
+      signal?.removeEventListener("abort", abortFromCaller);
+    }
+
+    if (retryDelay !== undefined) {
+      if (signal?.aborted) throw new DOMException("The request was aborted.", "AbortError");
+      await new Promise<void>((resolve, reject) => {
+        const onAbort = () => {
+          clearTimeout(waitTimer);
+          reject(new DOMException("The request was aborted.", "AbortError"));
+        };
+        const waitTimer = setTimeout(() => {
+          signal?.removeEventListener("abort", onAbort);
+          resolve();
+        }, retryDelay);
+        signal?.addEventListener("abort", onAbort, { once: true });
+      });
+    }
   }
+  throw new Error("Steam request failed after retry attempts.");
 }
 
 export async function searchSteamGames(query: string, country: string, language: string, signal?: AbortSignal): Promise<SteamSearchItem[]> {

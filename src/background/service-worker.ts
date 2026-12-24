@@ -1,4 +1,5 @@
 import type { PriceWatch } from "../types/steam";
+import { shouldNotifyPriceTarget } from "../services/price-watch";
 
 const ALARM_NAME = "steam-scout-price-watch";
 const CHECK_INTERVAL_MINUTES = 360;
@@ -21,7 +22,7 @@ async function checkPriceWatches(): Promise<void> {
       if (typeof price !== "number" || !Number.isFinite(price)) continue;
 
       const nextWatch: PriceWatch = { ...watch, name: details.data?.name || watch.name, currency: details.data?.price_overview?.currency || watch.currency, lastPriceMinor: price, lastCheckedAt: Date.now() };
-      if (price <= watch.targetPriceMinor && !watch.notifiedAt) {
+      if (shouldNotifyPriceTarget(price, watch.targetPriceMinor, watch.notifiedAt)) {
         await chrome.notifications.create(`steam-scout-price-${watch.appid}-${watch.country}`, {
           type: "basic",
           iconUrl: chrome.runtime.getURL("icons/icon.svg"),
@@ -44,11 +45,16 @@ async function checkPriceWatches(): Promise<void> {
 }
 
 chrome.runtime.onInstalled.addListener(() => {
-  chrome.alarms.create(ALARM_NAME, { periodInMinutes: CHECK_INTERVAL_MINUTES });
+  chrome.alarms.create(ALARM_NAME, { delayInMinutes: 1, periodInMinutes: CHECK_INTERVAL_MINUTES });
 });
 chrome.runtime.onStartup.addListener(() => {
   chrome.alarms.create(ALARM_NAME, { periodInMinutes: CHECK_INTERVAL_MINUTES });
 });
+chrome.notifications.onClicked.addListener(notificationId => {
+  const match = notificationId.match(/^steam-scout-price-(\\d+)-/);
+  if (match) void chrome.tabs.create({ url: `https://store.steampowered.com/app/${match[1]}/` });
+});
+
 chrome.alarms.onAlarm.addListener(alarm => {
   if (alarm.name === ALARM_NAME) void checkPriceWatches();
 });

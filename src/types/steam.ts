@@ -14,6 +14,7 @@ export interface SteamAppDetails {
   screenshots?: Array<{ id: number; path_thumbnail: string; path_full: string }>;
   metacritic?: { score: number; url?: string };
 }
+export interface LivePlayerActivity { playerCount: number; tier: "massive" | "high" | "active" | "modest" | "niche" | "quiet"; fetchedAt: number; }
 export interface CommunityHealth {
   score: number;
   confidence: "high" | "medium" | "low";
@@ -24,7 +25,7 @@ export interface CommunityHealth {
   recentPositivePercent?: number;
   sentimentDelta?: number;
 }
-export interface GameRecord extends SteamSearchItem { details?: SteamAppDetails; reviews?: SteamReviewSummary; community?: CommunityHealth; metadataStatus: "verified" | "partial" | "unavailable"; }
+export interface GameRecord extends SteamSearchItem { details?: SteamAppDetails; reviews?: SteamReviewSummary; community?: CommunityHealth; livePlayers?: LivePlayerActivity; metadataStatus: "verified" | "partial" | "unavailable"; }
 export type CustomFilterField = "price" | "discount" | "reviewPercent" | "reviewCount" | "genre";
 export type CustomFilterOperator = "gte" | "lte" | "eq" | "contains";
 export interface CustomFilterRule { id: string; field: CustomFilterField; operator: CustomFilterOperator; value: string | number; }

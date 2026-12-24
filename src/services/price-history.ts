@@ -7,7 +7,7 @@ export interface PriceInsight {
   average: number;
   samples: number;
   changePercent: number;
-  signal: "record-low" | "below-average" | "above-average" | "insufficient-data";
+  signal: "record-low" | "below-average" | "at-average" | "above-average" | "insufficient-data";
 }
 
 export function getPriceInsight(record: PriceHistoryRecord): PriceInsight | null {
@@ -26,7 +26,8 @@ export function getPriceInsight(record: PriceHistoryRecord): PriceInsight | null
   if (values.length >= 2) {
     if (latest === lowest) signal = "record-low";
     else if (latest < average) signal = "below-average";
-    else signal = "above-average";
+    else if (latest > average) signal = "above-average";
+    else signal = "at-average";
   }
   return { latest, lowest, highest, average, samples: values.length, changePercent, signal };
 }

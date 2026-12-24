@@ -1,9 +1,16 @@
 import type { GameRecord, LivePlayerActivity, SteamAppDetails, SteamReviewSummary, SteamSearchItem } from "../types/steam";
 import { analyzeCommunity } from "./community-health";
+import { getCachedResponse, getSteamResponseCacheTtl, setCachedResponse } from "./request-cache";
 const BASE = "https://store.steampowered.com";
 const timeoutMs = 12_000;
 
 async function fetchJson<T>(url: string, signal?: AbortSignal): Promise<T> {
+  if (signal?.aborted) throw new DOMException("The request was aborted.", "AbortError");
+  const cacheTtl = getSteamResponseCacheTtl(url);
+  if (cacheTtl > 0) {
+    const cached = getCachedResponse<T>(url);
+    if (cached !== undefined) return cached;
+  }
   const controller = new AbortController();
   const abortFromCaller = () => controller.abort();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
@@ -12,7 +19,9 @@ async function fetchJson<T>(url: string, signal?: AbortSignal): Promise<T> {
   try {
     const response = await fetch(url, { signal: controller.signal, credentials: "omit", headers: { Accept: "application/json" } });
     if (!response.ok) throw new Error(`Steam returned HTTP ${response.status}`);
-    return await response.json() as T;
+    const data = await response.json() as T;
+    if (cacheTtl > 0) setCachedResponse(url, data, cacheTtl);
+    return data;
   } catch (error) {
     if (signal?.aborted) throw new DOMException("The request was aborted.", "AbortError");
     if (controller.signal.aborted) throw new Error("Steam request timed out after 12 seconds.");

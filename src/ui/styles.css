@@ -88,3 +88,7 @@
 .deal-reason,.deal-warning{font-size:10px;line-height:1.45;margin:6px 0;color:#8fc9ad}
 .deal-warning{color:#d8ae78}
 .deal-open{display:flex;align-items:center;gap:6px;margin-top:12px;padding-top:10px;border-top:1px solid var(--border);font-size:10px;color:var(--accent,#9bb8f5);text-decoration:none}
+
+.discovery-intelligence{margin-top:26px;padding:18px;border:1px solid var(--border,#252e3b);border-radius:12px;background:rgba(255,255,255,.015)}
+.discovery-intelligence>.results-heading{margin-top:0}
+.discovery-intelligence .deal-grid{margin-top:12px}

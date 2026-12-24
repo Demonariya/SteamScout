@@ -81,3 +81,16 @@ export interface PriceHistoryRecord {
   currency: string;
   points: PriceHistoryPoint[];
 }
+
+
+export interface DealAnalysis {
+  appid: number;
+  score: number;
+  confidence: "high" | "medium" | "low";
+  verdict: "excellent" | "good" | "ordinary" | "misleading" | "insufficient-data";
+  reasons: string[];
+  warnings: string[];
+  observedLow?: number;
+  observedAverage?: number;
+  reviewPercent?: number;
+}

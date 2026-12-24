@@ -51,7 +51,7 @@ chrome.runtime.onStartup.addListener(() => {
   chrome.alarms.create(ALARM_NAME, { periodInMinutes: CHECK_INTERVAL_MINUTES });
 });
 chrome.notifications.onClicked.addListener(notificationId => {
-  const match = notificationId.match(/^steam-scout-price-(\\d+)-/);
+  const match = notificationId.match(/^steam-scout-price-(\d+)-/);
   if (match) void chrome.tabs.create({ url: `https://store.steampowered.com/app/${match[1]}/` });
 });
 

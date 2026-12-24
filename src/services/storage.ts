@@ -116,6 +116,9 @@ export function parseBackup(input: unknown): SteamScoutBackup {
   if (value.profiles.some(item => !item || typeof item.id !== "string" || typeof item.name !== "string" || !item.config || typeof item.config !== "object")) {
     throw new Error("Backup contains an invalid saved profile.");
   }
+  if ((value.priceWatches ?? []).some(item => !item || !Number.isSafeInteger(item.appid) || item.appid <= 0 || typeof item.name !== "string" || typeof item.country !== "string" || typeof item.currency !== "string" || !Number.isFinite(item.targetPriceMinor) || item.targetPriceMinor < 0)) {
+    throw new Error("Backup contains an invalid price watch.");
+  }
   return {
     schemaVersion: 1,
     exportedAt: Number.isFinite(value.exportedAt) ? Number(value.exportedAt) : Date.now(),

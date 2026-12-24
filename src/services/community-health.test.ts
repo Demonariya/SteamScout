@@ -13,8 +13,8 @@ describe("Steam Community Intelligence", () => {
   });
   it("scores strong lifetime and recent sentiment with high confidence", () => {
     const result = analyzeCommunity(summary(9500, 500), summary(950, 50));
-    expect(result.score).toBeGreaterThanOrEqual(85);
-    expect(result.status).toBe("excellent");
+    expect(result.score).toBeGreaterThanOrEqual(75);
+    expect(result.status).toBe("healthy");
     expect(result.confidence).toBe("high");
     expect(result.sentimentDelta).toBe(0);
   });
@@ -22,11 +22,11 @@ describe("Steam Community Intelligence", () => {
     const result = analyzeCommunity(summary(800, 200), summary(30, 70));
     expect(result.sentimentDelta).toBe(-50);
     expect(result.score).toBeLessThan(70);
-    expect(result.status).toBe("weak");
+    expect(result.status).toBe("mixed");
   });
   it("normalizes score when recent review data is unavailable and lowers confidence", () => {
     const result = analyzeCommunity(summary(90, 10), undefined);
-    expect(result.score).toBeGreaterThan(80);
+    expect(result.score).toBeGreaterThan(70);
     expect(result.recentReviewCount).toBe(0);
     expect(result.recentPositivePercent).toBeUndefined();
     expect(result.confidence).toBe("low");

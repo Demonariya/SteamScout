@@ -27,8 +27,8 @@ export function LibraryPanel({ favorites, config, onApplyConfig, onImportFavorit
   const [watchTargets, setWatchTargets] = useState<Record<number, string>>({});
 
   useEffect(() => {
-    void Promise.all([loadCollections(), loadProfiles()]).then(([c, p]) => {
-      setCollections(c); setProfiles(p);
+    void Promise.all([loadCollections(), loadProfiles(), loadPriceWatches()]).then(([c, p, w]) => {
+      setCollections(c); setProfiles(p); setPriceWatches(w);
     });
   }, []);
 
@@ -45,7 +45,15 @@ export function LibraryPanel({ favorites, config, onApplyConfig, onImportFavorit
     setCollections(next); setCollectionName("");
   }
 
-  async function addPriceWatch(game: GameRecord) {\n    const raw = watchTargets[game.appid] ?? (game.price ? minorToMajor(game.price.final, game.price.currency) : "");\n    const target = Number(raw);\n    if (!Number.isFinite(target) || target < 0) { setNotice("Enter a valid target price."); return; }\n    const next = await savePriceWatch({ appid: game.appid, name: game.name, country: config.country, currency: game.price?.currency || config.currency, targetPriceMinor: majorToMinor(target, game.price?.currency || config.currency) });\n    setPriceWatches(next); setNotice(`Price alert saved for ${game.name}. Checks run every 6 hours while the browser is running.`);\n  }\n\n  async function createProfile() {
+  async function addPriceWatch(game: GameRecord) {
+    const raw = watchTargets[game.appid] ?? (game.price ? minorToMajor(game.price.final, game.price.currency) : "");
+    const target = Number(raw);
+    if (!Number.isFinite(target) || target < 0) { setNotice("Enter a valid target price."); return; }
+    const next = await savePriceWatch({ appid: game.appid, name: game.name, country: config.country, currency: game.price?.currency || config.currency, targetPriceMinor: majorToMinor(target, game.price?.currency || config.currency) });
+    setPriceWatches(next); setNotice(`Price alert saved for ${game.name}. Checks run every 6 hours while the browser is running.`);
+  }
+
+  async function createProfile() {
     const name = profileName.trim();
     if (!name) return;
     const now = Date.now();
@@ -69,7 +77,7 @@ export function LibraryPanel({ favorites, config, onApplyConfig, onImportFavorit
     try {
       const parsed = parseBackup(JSON.parse(await file.text()));
       await restoreBackup(parsed);
-      setCollections(parsed.collections); setProfiles(parsed.profiles);
+      setCollections(parsed.collections); setProfiles(parsed.profiles); setPriceWatches(parsed.priceWatches ?? []);
       onImportFavorites(parsed.favorites); onApplyConfig(parsed.config);
       setNotice(`Imported ${parsed.favorites.length} favorites, ${parsed.collections.length} collections and ${parsed.profiles.length} profiles. Reload the extension to refresh favorites.`);
     } catch (error) {
@@ -86,7 +94,13 @@ export function LibraryPanel({ favorites, config, onApplyConfig, onImportFavorit
       </div>
     </div>
     {notice && <div className="notice-banner">{notice}</div>}
-    <section className="library-card price-watch-card">\n      <div className="library-card-heading"><div><Save size={17}/><h3>Price Watch</h3></div><span>{priceWatches.length} tracked</span></div>\n      <p className="library-empty">Track favorite games and receive a browser notification when the selected Steam region reaches your target price. Checks run every 6 hours while Chrome or Edge is running.</p>\n      {favorites.length === 0 ? <p className="library-empty">Add games to Favorites first to create price alerts.</p> : <div className="watch-game-list">{favorites.map(game => { const existing = priceWatches.find(item => item.appid === game.appid && item.country === config.country); const currency = game.price?.currency || config.currency; return <div className="watch-game-row" key={game.appid}><div className="watch-game-name"><strong>{game.name}</strong><small>{game.price?.final_formatted || "Current price unavailable"}</small></div><label className="watch-target"><span>{currency} target</span><input type="number" min="0" step="0.01" value={watchTargets[game.appid] ?? (game.price ? minorToMajor(game.price.final, currency) : "")} onChange={event => setWatchTargets(current => ({...current,[game.appid]:event.target.value}))} placeholder="Target"/></label><button className="secondary-button compact-button" onClick={() => void addPriceWatch(game)} disabled={!game.price}> {existing ? "Update alert" : "Set alert"} </button>{existing && <button className="icon-button danger-button" title="Remove price alert" onClick={() => void deletePriceWatch(game.appid, config.country).then(setPriceWatches)}><Trash2 size={14}/></button>}</div>; })}</div>}\n      {priceWatches.length > 0 && <div className="watch-status-list">{priceWatches.map(item => <div key={`${item.appid}-${item.country}`}><span>{item.name} · {item.country.toUpperCase()}</span><small>Target: {minorToMajor(item.targetPriceMinor, item.currency)} {item.currency} · {item.lastCheckedAt ? `Checked ${new Date(item.lastCheckedAt).toLocaleString()}` : "Waiting for first check"}</small></div>)}</div>}\n    </section>\n    <div className="library-columns">
+    <section className="library-card price-watch-card">
+      <div className="library-card-heading"><div><Save size={17}/><h3>Price Watch</h3></div><span>{priceWatches.length} tracked</span></div>
+      <p className="library-empty">Track favorite games and receive a browser notification when the selected Steam region reaches your target price. Checks run every 6 hours while Chrome or Edge is running.</p>
+      {favorites.length === 0 ? <p className="library-empty">Add games to Favorites first to create price alerts.</p> : <div className="watch-game-list">{favorites.map(game => { const existing = priceWatches.find(item => item.appid === game.appid && item.country === config.country); const currency = game.price?.currency || config.currency; return <div className="watch-game-row" key={game.appid}><div className="watch-game-name"><strong>{game.name}</strong><small>{game.price?.final_formatted || "Current price unavailable"}</small></div><label className="watch-target"><span>{currency} target</span><input type="number" min="0" step="0.01" value={watchTargets[game.appid] ?? (game.price ? minorToMajor(game.price.final, currency) : "")} onChange={event => setWatchTargets(current => ({...current,[game.appid]:event.target.value}))} placeholder="Target"/></label><button className="secondary-button compact-button" onClick={() => void addPriceWatch(game)} disabled={!game.price}> {existing ? "Update alert" : "Set alert"} </button>{existing && <button className="icon-button danger-button" title="Remove price alert" onClick={() => void deletePriceWatch(game.appid, config.country).then(setPriceWatches)}><Trash2 size={14}/></button>}</div>; })}</div>}
+      {priceWatches.length > 0 && <div className="watch-status-list">{priceWatches.map(item => <div key={`${item.appid}-${item.country}`}><span>{item.name} · {item.country.toUpperCase()}</span><small>Target: {minorToMajor(item.targetPriceMinor, item.currency)} {item.currency} · {item.lastCheckedAt ? `Checked ${new Date(item.lastCheckedAt).toLocaleString()}` : "Waiting for first check"}</small></div>)}</div>}
+    </section>
+    <div className="library-columns">
       <section className="library-card">
         <div className="library-card-heading"><div><FolderPlus size={17}/><h3>Collections</h3></div><span>{collections.length}</span></div>
         <form className="inline-create" onSubmit={event => { event.preventDefault(); void createCollection(); }}>

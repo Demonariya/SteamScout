@@ -92,3 +92,17 @@
 .discovery-intelligence{margin-top:26px;padding:18px;border:1px solid var(--border,#252e3b);border-radius:12px;background:rgba(255,255,255,.015)}
 .discovery-intelligence>.results-heading{margin-top:0}
 .discovery-intelligence .deal-grid{margin-top:12px}
+
+
+.community-intelligence{margin-top:28px;padding-top:18px;border-top:1px solid var(--border,#252e3b)}
+.community-intelligence>.results-heading{margin-top:0}
+.community-list{display:flex;flex-direction:column;gap:0;border:1px solid var(--border,#252e3b);border-radius:10px;overflow:hidden}
+.community-row{display:grid;grid-template-columns:minmax(150px,1.3fr) repeat(3,minmax(115px,1fr)) auto;align-items:center;gap:14px;padding:12px 14px;background:var(--panel,#111722);border-bottom:1px solid var(--border,#252e3b)}
+.community-row:last-child{border-bottom:0}
+.community-game,.community-metric{display:flex;flex-direction:column;gap:5px;min-width:0}
+.community-game strong{font-size:12px;color:var(--text,#edf1f7)}
+.community-game small,.community-metric small{font-size:10px;color:var(--muted,#8995a8)}
+.community-metric strong{font-size:11px;color:var(--text,#dce3ed);overflow-wrap:anywhere}
+.community-row .deal-open{margin:0;padding:0;border:0;white-space:nowrap}
+.community-footnote{margin:10px 0 0;color:var(--muted,#8995a8);font-size:10px;line-height:1.6}
+@media(max-width:1050px){.community-row{grid-template-columns:repeat(2,minmax(0,1fr))}.community-row .deal-open{grid-column:1/-1}}

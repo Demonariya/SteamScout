@@ -30,3 +30,27 @@ export const DEFAULT_CONFIG: DiscoveryConfig = {
   multiplayer:"online-coop", freeOnly:false, genre:"any", minDiscount:0,
   minReviewPercent:null, minReviewCount:null, customLogic:"and", customRules:[]
 };
+
+export interface GameCollection {
+  id: string;
+  name: string;
+  description: string;
+  appids: number[];
+  createdAt: number;
+  updatedAt: number;
+}
+export interface SavedFilterProfile {
+  id: string;
+  name: string;
+  config: DiscoveryConfig;
+  createdAt: number;
+  updatedAt: number;
+}
+export interface SteamScoutBackup {
+  schemaVersion: 1;
+  exportedAt: number;
+  config: DiscoveryConfig;
+  favorites: GameRecord[];
+  collections: GameCollection[];
+  profiles: SavedFilterProfile[];
+}

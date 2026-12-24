@@ -24,7 +24,7 @@ async function checkPriceWatches(): Promise<void> {
       if (price <= watch.targetPriceMinor && !watch.notifiedAt) {
         await chrome.notifications.create(`steam-scout-price-${watch.appid}-${watch.country}`, {
           type: "basic",
-          iconUrl: "icons/icon128.png",
+          iconUrl: chrome.runtime.getURL("icons/icon.svg"),
           title: "SteamScout price target reached",
           message: `${nextWatch.name} is now at or below your target price.`,
           priority: 1

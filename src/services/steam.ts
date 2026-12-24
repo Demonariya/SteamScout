@@ -1,27 +1,60 @@
 import type { GameRecord, SteamAppDetails, SteamSearchItem } from "../types/steam";
 const BASE = "https://store.steampowered.com";
 const timeoutMs = 12_000;
+
 async function fetchJson<T>(url: string, signal?: AbortSignal): Promise<T> {
-  const controller = new AbortController(); const timer = setTimeout(() => controller.abort(), timeoutMs);
-  signal?.addEventListener("abort", () => controller.abort(), { once: true });
-  try { const response = await fetch(url, { signal: controller.signal, credentials: "omit" }); if (!response.ok) throw new Error(`Steam returned HTTP ${response.status}`); return await response.json() as T; }
-  finally { clearTimeout(timer); }
+  const controller = new AbortController();
+  const abortFromCaller = () => controller.abort();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  if (signal?.aborted) controller.abort();
+  else signal?.addEventListener("abort", abortFromCaller, { once: true });
+  try {
+    const response = await fetch(url, { signal: controller.signal, credentials: "omit", headers: { Accept: "application/json" } });
+    if (!response.ok) throw new Error(`Steam returned HTTP ${response.status}`);
+    return await response.json() as T;
+  } catch (error) {
+    if (signal?.aborted) throw new DOMException("The request was aborted.", "AbortError");
+    if (controller.signal.aborted) throw new Error("Steam request timed out after 12 seconds.");
+    throw error;
+  } finally {
+    clearTimeout(timer);
+    signal?.removeEventListener("abort", abortFromCaller);
+  }
 }
+
 export async function searchSteamGames(query: string, country: string, language: string, signal?: AbortSignal): Promise<SteamSearchItem[]> {
-  const url = new URL(`${BASE}/api/storesearch/`); url.search = new URLSearchParams({term:query,l:language,cc:country}).toString();
-  const data = await fetchJson<{items?:SteamSearchItem[]}>(url.toString(), signal); return data.items ?? [];
+  const url = new URL(`${BASE}/api/storesearch/`);
+  url.search = new URLSearchParams({ term: query, l: language, cc: country }).toString();
+  const data = await fetchJson<{ items?: SteamSearchItem[] }>(url.toString(), signal);
+  return data.items ?? [];
 }
+
 export async function getAppDetails(appid: number, country: string, language: string, signal?: AbortSignal): Promise<SteamAppDetails | null> {
-  const url = new URL(`${BASE}/api/appdetails`); url.search = new URLSearchParams({appids:String(appid),cc:country,l:language}).toString();
-  const data = await fetchJson<Record<string,{success:boolean;data?:SteamAppDetails}>>(url.toString(), signal); const result = data[String(appid)]; return result?.success ? result.data ?? null : null;
+  const url = new URL(`${BASE}/api/appdetails`);
+  url.search = new URLSearchParams({ appids: String(appid), cc: country, l: language }).toString();
+  const data = await fetchJson<Record<string, { success: boolean; data?: SteamAppDetails }>>(url.toString(), signal);
+  const result = data[String(appid)];
+  return result?.success ? result.data ?? null : null;
 }
+
 export async function enrichGame(item: SteamSearchItem, country: string, language: string, signal?: AbortSignal): Promise<GameRecord> {
-  try { const details = await getAppDetails(item.appid,country,language,signal); return {...item,details:details ?? undefined,metadataStatus:details ? "verified":"partial"}; }
-  catch { return {...item,metadataStatus:"partial"}; }
+  try {
+    const details = await getAppDetails(item.appid, country, language, signal);
+    return { ...item, details: details ?? undefined, metadataStatus: details ? "verified" : "partial" };
+  } catch (error) {
+    if (signal?.aborted || (error instanceof DOMException && error.name === "AbortError")) throw error;
+    return { ...item, metadataStatus: "partial" };
+  }
 }
+
 export function isMultiplayerVerified(game: GameRecord, mode: string): boolean {
-  const categories = game.details?.categories?.map(c=>c.description.toLowerCase()) ?? [];
-  const mapping: Record<string,string[]> = {"online-coop":["online co-op"],"online-pvp":["online pvp"],"local-coop":["shared/split screen co-op","shared/split screen"],"single-player":["single-player"]};
-  if (!game.details?.categories) return false; return (mapping[mode] ?? []).some(label=>categories.includes(label));
+  const categories = game.details?.categories?.map(c => c.description.toLowerCase()) ?? [];
+  const mapping: Record<string, string[]> = {
+    "online-coop": ["online co-op"], "online-pvp": ["online pvp"],
+    "local-coop": ["shared/split screen co-op", "shared/split screen"], "single-player": ["single-player"],
+  };
+  if (!game.details?.categories) return false;
+  return (mapping[mode] ?? []).some(label => categories.includes(label));
 }
+
 export function getStoreUrl(appid: number): string { return `${BASE}/app/${appid}/`; }

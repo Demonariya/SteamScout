@@ -1,4 +1,5 @@
 import type { GameRecord, SteamAppDetails, SteamReviewSummary, SteamSearchItem } from "../types/steam";
+import { analyzeCommunity } from "./community-health";
 const BASE = "https://store.steampowered.com";
 const timeoutMs = 12_000;
 
@@ -45,20 +46,35 @@ export async function getReviewSummary(appid: number, signal?: AbortSignal): Pro
   return data.query_summary;
 }
 
+export async function getRecentReviewSummary(appid: number, signal?: AbortSignal): Promise<SteamReviewSummary | undefined> {
+  const url = new URL(`${BASE}/appreviews/${appid}`);
+  url.search = new URLSearchParams({ json: "1", language: "all", num_per_page: "1", purchase_type: "all", filter: "recent" }).toString();
+  const data = await fetchJson<{ success: number; query_summary?: SteamReviewSummary }>(url.toString(), signal);
+  if (data.success !== 1 || !data.query_summary || data.query_summary.total_reviews <= 0) return undefined;
+  return data.query_summary;
+}
+
 export async function enrichGame(item: SteamSearchItem, country: string, language: string, signal?: AbortSignal): Promise<GameRecord> {
   try {
     const details = await getAppDetails(item.appid, country, language, signal);
-    const reviews = await getReviewSummary(item.appid, signal).catch(error => {
-      if (signal?.aborted || (error instanceof DOMException && error.name === "AbortError")) throw error;
-      return undefined;
-    });
+    const [reviews, recentReviews] = await Promise.all([
+      getReviewSummary(item.appid, signal).catch(error => {
+        if (signal?.aborted || (error instanceof DOMException && error.name === "AbortError")) throw error;
+        return undefined;
+      }),
+      getRecentReviewSummary(item.appid, signal).catch(error => {
+        if (signal?.aborted || (error instanceof DOMException && error.name === "AbortError")) throw error;
+        return undefined;
+      })
+    ]);
+    const community = analyzeCommunity(reviews, recentReviews);
     const price = details?.price_overview;
     const enrichedPrice = item.price ?? (price ? {
       currency: price.currency, initial: price.initial, final: price.final,
       discount_percent: price.discount_percent, initial_formatted: price.initial_formatted,
       final_formatted: price.final_formatted
     } : undefined);
-    return { ...item, price: enrichedPrice, details: details ?? undefined, reviews, metadataStatus: details ? "verified" : "partial" };
+    return { ...item, price: enrichedPrice, details: details ?? undefined, reviews, community, metadataStatus: details ? "verified" : "partial" };
   } catch (error) {
     if (signal?.aborted || (error instanceof DOMException && error.name === "AbortError")) throw error;
     return { ...item, metadataStatus: "partial" };

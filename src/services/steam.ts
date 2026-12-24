@@ -26,6 +26,7 @@ async function fetchJson<T>(url: string, signal?: AbortSignal): Promise<T> {
       if (!response.ok) {
         if (attempt < getMaxSteamRetries() && isRetryableSteamStatus(response.status)) {
           retryDelay = getSteamRetryDelayMs(response.headers.get("Retry-After"), attempt);
+          void response.body?.cancel().catch(() => undefined);
         } else {
           throw new Error(`Steam returned HTTP ${response.status}`);
         }

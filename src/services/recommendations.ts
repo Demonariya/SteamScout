@@ -39,7 +39,7 @@ export function scoreRecommendation(game: GameRecord, profile: TasteProfile): Ga
     available += 15;
     if (review >= profile.averageReviewPercent - 5) { score += 15; reasons.push(`Steam reviews are ${review.toFixed(0)}% positive, in line with your saved games.`); }
   }
-  if (game.price && profile.averagePriceMinor !== undefined) {
+  if (game.price && profile.averagePriceMinor !== undefined && game.price.currency === profile.priceCurrency) {
     available += 10;
     if (game.price.final <= profile.averagePriceMinor * 1.15) { score += 10; reasons.push("Regional price is close to or below your usual saved-game price."); }
   }

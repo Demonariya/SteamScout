@@ -17,7 +17,8 @@
     "notifications"
   ],
   "host_permissions": [
-    "https://store.steampowered.com/*"
+    "https://store.steampowered.com/*",
+    "https://api.steampowered.com/*"
   ],
   "icons": {}
 }

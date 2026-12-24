@@ -1,0 +1,11 @@
+{
+  "manifest_version": 3,
+  "name": "SteamScout — Steam Game Discovery",
+  "version": "0.1.0",
+  "description": "Discover Steam games with real regional prices and metadata-driven filters.",
+  "action": {"default_popup":"popup.html","default_title":"SteamScout"},
+  "background": {"service_worker":"service-worker.js","type":"module"},
+  "permissions": ["storage","alarms"],
+  "host_permissions": ["https://store.steampowered.com/*"],
+  "icons": {}
+}

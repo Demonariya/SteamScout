@@ -14,7 +14,17 @@ export interface SteamAppDetails {
   screenshots?: Array<{ id: number; path_thumbnail: string; path_full: string }>;
   metacritic?: { score: number; url?: string };
 }
-export interface GameRecord extends SteamSearchItem { details?: SteamAppDetails; reviews?: SteamReviewSummary; metadataStatus: "verified" | "partial" | "unavailable"; }
+export interface CommunityHealth {
+  score: number;
+  confidence: "high" | "medium" | "low";
+  status: "excellent" | "healthy" | "mixed" | "weak" | "insufficient-data";
+  totalReviews: number;
+  overallPositivePercent: number;
+  recentReviewCount: number;
+  recentPositivePercent?: number;
+  sentimentDelta?: number;
+}
+export interface GameRecord extends SteamSearchItem { details?: SteamAppDetails; reviews?: SteamReviewSummary; community?: CommunityHealth; metadataStatus: "verified" | "partial" | "unavailable"; }
 export type CustomFilterField = "price" | "discount" | "reviewPercent" | "reviewCount" | "genre";
 export type CustomFilterOperator = "gte" | "lte" | "eq" | "contains";
 export interface CustomFilterRule { id: string; field: CustomFilterField; operator: CustomFilterOperator; value: string | number; }

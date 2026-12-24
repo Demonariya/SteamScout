@@ -15,6 +15,17 @@ describe("parseBackup", () => {
   it("accepts a valid versioned backup", () => {
     expect(parseBackup(validBackup)).toEqual(validBackup);
   });
+  it("keeps legacy backups compatible and defaults price watches to an empty list", () => {
+    const legacy = { ...validBackup } as SteamScoutBackup;
+    delete legacy.priceWatches;
+    expect(parseBackup(legacy).priceWatches).toEqual([]);
+  });
+  it("accepts valid price watch records", () => {
+    expect(parseBackup({ ...validBackup, priceWatches: [{ appid: 10, name: "Test Game", country: "us", currency: "USD", targetPriceMinor: 500 }] }).priceWatches).toHaveLength(1);
+  });
+  it("rejects malformed price watch records", () => {
+    expect(() => parseBackup({ ...validBackup, priceWatches: [{ appid: -1, name: "Broken", country: "us", currency: "USD", targetPriceMinor: 0 }] })).toThrow(/invalid price watch/i);
+  });
   it("rejects unknown schema versions", () => {
     expect(() => parseBackup({ ...validBackup, schemaVersion: 9 })).toThrow(/Unsupported backup version/);
   });

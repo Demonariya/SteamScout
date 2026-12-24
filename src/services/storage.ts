@@ -93,10 +93,10 @@ export async function deleteProfile(id: string): Promise<SavedFilterProfile[]> {
 }
 
 export async function createBackup(): Promise<SteamScoutBackup> {
-  const [config, favorites, collections, profiles] = await Promise.all([
-    loadConfig(), loadFavorites(), loadCollections(), loadProfiles()
+  const [config, favorites, collections, profiles, priceWatches] = await Promise.all([
+    loadConfig(), loadFavorites(), loadCollections(), loadProfiles(), loadPriceWatches()
   ]);
-  return { schemaVersion: 1, exportedAt: Date.now(), config, favorites, collections, profiles };
+  return { schemaVersion: 1, exportedAt: Date.now(), config, favorites, collections, profiles, priceWatches };
 }
 
 export function parseBackup(input: unknown): SteamScoutBackup {
@@ -122,7 +122,8 @@ export function parseBackup(input: unknown): SteamScoutBackup {
     config: { ...clone(DEFAULT_CONFIG), ...value.config },
     favorites: value.favorites,
     collections: value.collections,
-    profiles: value.profiles
+    profiles: value.profiles,
+    priceWatches: value.priceWatches ?? []
   };
 }
 
@@ -132,7 +133,8 @@ export async function restoreBackup(backup: SteamScoutBackup): Promise<void> {
     [KEYS.config]: backup.config,
     [KEYS.favorites]: backup.favorites,
     [KEYS.collections]: backup.collections,
-    [KEYS.profiles]: backup.profiles
+    [KEYS.profiles]: backup.profiles,
+    [KEYS.priceWatches]: backup.priceWatches ?? []
   });
 }
 

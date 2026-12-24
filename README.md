@@ -6,6 +6,8 @@ SteamScout is a Manifest V3 Chrome/Edge extension and full-page React dashboard 
 - Steam Store search and app-details retrieval using the selected country (`cc`) and language.
 - Regional price and category metadata are taken from Steam responses; unavailable values remain unavailable.
 - Initial filters: region, maximum price, strict/inclusive comparison, free-only, and one metadata-backed game mode.
+- Expanded region selector with currency-aware minor-unit conversion (including zero-decimal JPY/KRW).
+- Search enrichment capped at 24 results and fetched in batches of four, with cancellation and timeout handling.
 - Persistent configuration and favorites using `chrome.storage.local`.
 - Premium dark dashboard and quick popup.
 - Unit tests for core price and multiplayer filter behavior.

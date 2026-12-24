@@ -38,7 +38,8 @@ export function Dashboard(){
   setForecastBusy(true);
   try{
    const history=await loadPriceHistory();
-   setForecasts(rankPriceForecasts(history,config.country));\n   setForecastLoaded(true);
+   setForecasts(rankPriceForecasts(history,config.country));
+   setForecastLoaded(true);
   }finally{setForecastBusy(false);}
  }
  async function refreshPlayerCounts(){

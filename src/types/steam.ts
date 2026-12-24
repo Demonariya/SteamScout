@@ -53,6 +53,7 @@ export interface SteamScoutBackup {
   favorites: GameRecord[];
   collections: GameCollection[];
   profiles: SavedFilterProfile[];
+  priceWatches?: PriceWatch[];
 }
 
 

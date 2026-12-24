@@ -10,7 +10,7 @@ SteamScout is a Manifest V3 Chrome/Edge extension and full-page React dashboard 
 - Steam review summaries are retrieved from the public app reviews endpoint; positive percentage and total review count can be filtered.
 - Discovery filters now include genre, minimum discount, minimum positive review percentage, and minimum review count.
 - Custom filter rules support price, discount, review percentage/count, and genre predicates combined with AND, OR, or NOT.
-- Search enrichment capped at 24 results and fetched in batches of four, with cancellation and timeout handling.
+- Search enrichment capped at 24 results and fetched in batches of four, with cancellation and timeout handling. Successful Steam Store search responses are cached for 1 minute, app details for 5 minutes, review summaries for 10 minutes, and regional specials for 3 minutes. Cache keys include the full regional/language request URL, failed requests are never cached, and live concurrent-player counts are deliberately excluded.
 - Persistent configuration, favorites, collections, saved filter profiles, and price watches using `chrome.storage.local`.
 - Side-by-side comparison for up to four favorited games.
 - Versioned JSON backup and restore for settings, favorites, collections, profiles, and price watches.

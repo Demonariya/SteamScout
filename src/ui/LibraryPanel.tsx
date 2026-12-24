@@ -67,7 +67,7 @@ export function LibraryPanel({ favorites, config, onApplyConfig, onImportFavorit
       const parsed = parseBackup(JSON.parse(await file.text()));
       await restoreBackup(parsed);
       setCollections(parsed.collections); setProfiles(parsed.profiles);
-      onApplyConfig(parsed.config);
+      onImportFavorites(parsed.favorites); onApplyConfig(parsed.config);
       setNotice(`Imported ${parsed.favorites.length} favorites, ${parsed.collections.length} collections and ${parsed.profiles.length} profiles. Reload the extension to refresh favorites.`);
     } catch (error) {
       setNotice(error instanceof Error ? error.message : "Unable to import this backup.");

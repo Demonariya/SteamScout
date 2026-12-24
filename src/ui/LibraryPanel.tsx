@@ -26,7 +26,7 @@ export function LibraryPanel({ favorites, config, onApplyConfig, onImportFavorit
   const [busy, setBusy] = useState(false);
   const [priceWatches, setPriceWatches] = useState<PriceWatch[]>([]);
   const [priceHistory, setPriceHistory] = useState<PriceHistoryRecord[]>([]);
-  const [watchTargets, setWatchTargets] = useState<Record<number, string>>({});
+  const [watchTargets, setWatchTargets] = useState<Record<string, string>>({});
 
   useEffect(() => {
     void Promise.all([loadCollections(), loadProfiles(), loadPriceWatches(), loadPriceHistory()]).then(([c, p, w, h]) => {
@@ -47,8 +47,11 @@ export function LibraryPanel({ favorites, config, onApplyConfig, onImportFavorit
     setCollections(next); setCollectionName("");
   }
 
+  const watchKey = (appid: number, country: string) => `${appid}-${country}`;
+
   async function addPriceWatch(game: GameRecord) {
-    const raw = watchTargets[game.appid] ?? "";
+    const key = watchKey(game.appid, config.country);
+    const raw = watchTargets[key] ?? "";
     const target = Number(raw);
     if (!raw.trim() || !Number.isFinite(target) || target < 0) { setNotice("Enter a valid target price."); return; }
     const next = await savePriceWatch({ appid: game.appid, name: game.name, country: config.country, currency: game.price?.currency || config.currency, targetPriceMinor: majorToMinor(target, game.price?.currency || config.currency) });
@@ -99,8 +102,21 @@ export function LibraryPanel({ favorites, config, onApplyConfig, onImportFavorit
     <section className="library-card price-watch-card">
       <div className="library-card-heading"><div><Save size={17}/><h3>Price Watch</h3></div><span>{priceWatches.length} tracked</span></div>
       <p className="library-empty">Track favorite games and receive a browser notification when the selected Steam region reaches your target price. Checks run every 6 hours while Chrome or Edge is running.</p>
-      {favorites.length === 0 ? <p className="library-empty">Add games to Favorites first to create price alerts.</p> : <div className="watch-game-list">{favorites.map(game => { const existing = priceWatches.find(item => item.appid === game.appid && item.country === config.country); const currency = game.price?.currency || config.currency; return <div className="watch-game-row" key={game.appid}><div className="watch-game-name"><strong>{game.name}</strong><small>{game.price?.final_formatted || "Current price unavailable"}</small></div><label className="watch-target"><span>{currency} target</span><input type="number" min="0" step="0.01" value={watchTargets[game.appid] ?? ""} onChange={event => setWatchTargets(current => ({...current,[game.appid]:event.target.value}))} placeholder="Target"/></label><button className="secondary-button compact-button" onClick={() => void addPriceWatch(game)} disabled={!game.price}> {existing ? "Update alert" : "Set alert"} </button>{existing && <button className="icon-button danger-button" title="Remove price alert" onClick={() => void deletePriceWatch(game.appid, config.country).then(setPriceWatches)}><Trash2 size={14}/></button>}</div>; })}</div>}
-      {priceWatches.length > 0 && <div className="watch-status-list">{priceWatches.map(item => <div key={`${item.appid}-${item.country}`}><span>{item.name} · {item.country.toUpperCase()}</span><small>Target: {minorToMajor(item.targetPriceMinor, item.currency)} {item.currency} · {item.lastCheckedAt ? `Checked ${new Date(item.lastCheckedAt).toLocaleString()}` : "Waiting for first check"}</small></div>)}</div>}
+      {favorites.length === 0 ? <p className="library-empty">Add games to Favorites first to create price alerts.</p> : <div className="watch-game-list">{favorites.map(game => { const existing = priceWatches.find(item => item.appid === game.appid && item.country === config.country); const currency = game.price?.currency || config.currency; return <div className="watch-game-row" key={game.appid}><div className="watch-game-name"><strong>{game.name}</strong><small>{game.price?.final_formatted || "Current price unavailable"}</small></div><label className="watch-target"><span>{currency} target</span><input type="number" min="0" step="0.01" value={watchTargets[watchKey(game.appid,config.country)] ?? (existing ? String(minorToMajor(existing.targetPriceMinor,currency)) : "")} onChange={event => setWatchTargets(current => ({...current,[watchKey(game.appid,config.country)]:event.target.value}))} placeholder="Target"/></label><button className="secondary-button compact-button" onClick={() => void addPriceWatch(game)} disabled={!game.price}> {existing ? "Update alert" : "Set alert"} </button>{existing && <button className="icon-button danger-button" title="Remove price alert" onClick={() => void deletePriceWatch(game.appid, config.country).then(setPriceWatches)}><Trash2 size={14}/></button>}</div>; })}</div>}
+      {priceWatches.length > 0 && <div className="watch-status-list">{priceWatches.map(item => {
+        const key = watchKey(item.appid,item.country);
+        const current = item.lastPriceMinor;
+        const reached = current !== undefined && current <= item.targetPriceMinor;
+        const distance = current !== undefined && item.targetPriceMinor > 0 ? Math.max(0,((current-item.targetPriceMinor)/item.targetPriceMinor)*100) : null;
+        return <article className="watch-status-row" key={key}>
+          <div className="watch-status-main"><strong>{item.name}</strong><small>{item.country.toUpperCase()} · {item.currency}</small><span className={`watch-state ${current===undefined?"pending":reached?"reached":"above"}`}>{current===undefined?"Awaiting first check":reached?"Target reached":`${distance===null?"Above target":distance.toFixed(1)+"% above target"}`}</span></div>
+          <div className="watch-status-metric"><small>Latest price</small><strong>{current===undefined?"Unavailable":`${minorToMajor(current,item.currency).toFixed(2)} ${item.currency}`}</strong><small>Target: {minorToMajor(item.targetPriceMinor,item.currency).toFixed(2)} {item.currency}</small></div>
+          <label className="watch-target"><span>New target ({item.currency})</span><input type="number" min="0" step="0.01" value={watchTargets[key] ?? String(minorToMajor(item.targetPriceMinor,item.currency))} onChange={event=>setWatchTargets(state=>({...state,[key]:event.target.value}))}/></label>
+          <button className="secondary-button compact-button" onClick={()=>{const raw=watchTargets[key]??String(minorToMajor(item.targetPriceMinor,item.currency));const value=Number(raw);if(!raw.trim()||!Number.isFinite(value)||value<0){setNotice("Enter a valid target price.");return;}void savePriceWatch({...item,targetPriceMinor:majorToMinor(value,item.currency),notifiedAt:undefined}).then(next=>{setPriceWatches(next);setNotice(`Updated price target for ${item.name}.`);});}}>Update</button>
+          <button className="icon-button danger-button" title="Remove price watch" onClick={()=>void deletePriceWatch(item.appid,item.country).then(next=>{setPriceWatches(next);setNotice(`Removed price watch for ${item.name}.`);})}><Trash2 size={14}/></button>
+          <small className="watch-checked">{item.lastCheckedAt? `Last checked ${new Date(item.lastCheckedAt).toLocaleString()}`:"No successful check yet"}</small>
+        </article>;
+      })}</div>}
     </section>
     <section className="library-card price-history-card">
       <div className="library-card-heading"><div><GitCompareArrows size={17}/><h3>Price History &amp; Deal Intelligence</h3></div><span>{priceHistory.length} games</span></div>

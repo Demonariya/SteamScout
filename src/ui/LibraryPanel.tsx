@@ -1,0 +1,133 @@
+import { useEffect, useMemo, useState } from "react";
+import { Download, FolderPlus, GitCompareArrows, Import, Save, Trash2, Upload } from "lucide-react";
+import type { DiscoveryConfig, GameRecord, GameCollection, SavedFilterProfile } from "../types/steam";
+import {
+  createBackup, deleteCollection, deleteProfile, loadCollections, loadProfiles,
+  parseBackup, restoreBackup, saveCollection, saveProfile, setCollectionGame
+} from "../services/storage";
+
+interface Props {
+  favorites: GameRecord[];
+  config: DiscoveryConfig;
+  onApplyConfig: (config: DiscoveryConfig) => void;
+}
+const makeId = () => `ss-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+
+export function LibraryPanel({ favorites, config, onApplyConfig }: Props) {
+  const [collections, setCollections] = useState<GameCollection[]>([]);
+  const [profiles, setProfiles] = useState<SavedFilterProfile[]>([]);
+  const [collectionName, setCollectionName] = useState("");
+  const [profileName, setProfileName] = useState("");
+  const [selectedCompare, setSelectedCompare] = useState<number[]>([]);
+  const [notice, setNotice] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    void Promise.all([loadCollections(), loadProfiles()]).then(([c, p]) => {
+      setCollections(c); setProfiles(p);
+    });
+  }, []);
+
+  const compareGames = useMemo(
+    () => favorites.filter(game => selectedCompare.includes(game.appid)),
+    [favorites, selectedCompare]
+  );
+
+  async function createCollection() {
+    const name = collectionName.trim();
+    if (!name) return;
+    const now = Date.now();
+    const next = await saveCollection({ id: makeId(), name, description: "", appids: [], createdAt: now, updatedAt: now });
+    setCollections(next); setCollectionName("");
+  }
+
+  async function createProfile() {
+    const name = profileName.trim();
+    if (!name) return;
+    const now = Date.now();
+    const next = await saveProfile({ id: makeId(), name, config: structuredClone(config), createdAt: now, updatedAt: now });
+    setProfiles(next); setProfileName("");
+  }
+
+  async function exportBackup() {
+    const backup = await createBackup();
+    const blob = new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url; anchor.download = `steamscout-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    anchor.click(); URL.revokeObjectURL(url);
+    setNotice("Backup exported.");
+  }
+
+  async function importBackup(file?: File) {
+    if (!file) return;
+    setBusy(true); setNotice("");
+    try {
+      const parsed = parseBackup(JSON.parse(await file.text()));
+      await restoreBackup(parsed);
+      setCollections(parsed.collections); setProfiles(parsed.profiles);
+      onApplyConfig(parsed.config);
+      setNotice(`Imported ${parsed.favorites.length} favorites, ${parsed.collections.length} collections and ${parsed.profiles.length} profiles. Reload the extension to refresh favorites.`);
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "Unable to import this backup.");
+    } finally { setBusy(false); }
+  }
+
+  return <div className="library-layout">
+    <div className="library-toolbar">
+      <div><span className="eyebrow">PERSONAL WORKSPACE</span><h2>Your game library</h2><p>Organize saved games, compare picks and preserve your setup.</p></div>
+      <div className="backup-actions">
+        <button className="secondary-button" onClick={() => void exportBackup()}><Download size={15}/> Export backup</button>
+        <label className="secondary-button file-import"><Upload size={15}/> {busy ? "Importing…" : "Import backup"}<input type="file" accept="application/json,.json" disabled={busy} onChange={event => { void importBackup(event.target.files?.[0]); event.currentTarget.value = ""; }}/></label>
+      </div>
+    </div>
+    {notice && <div className="notice-banner">{notice}</div>}
+    <div className="library-columns">
+      <section className="library-card">
+        <div className="library-card-heading"><div><FolderPlus size={17}/><h3>Collections</h3></div><span>{collections.length}</span></div>
+        <form className="inline-create" onSubmit={event => { event.preventDefault(); void createCollection(); }}>
+          <input value={collectionName} onChange={event => setCollectionName(event.target.value)} placeholder="Collection name" maxLength={48}/>
+          <button className="primary-button" type="submit" disabled={!collectionName.trim()}>Create</button>
+        </form>
+        {collections.length === 0 ? <p className="library-empty">Create collections such as Co-op, Backlog or Favorites.</p> : collections.map(collection =>
+          <div className="collection-row" key={collection.id}>
+            <div className="collection-title"><strong>{collection.name}</strong><small>{collection.appids.length} games</small></div>
+            <button className="icon-button danger-button" title="Delete collection" onClick={() => void deleteCollection(collection.id).then(setCollections)}><Trash2 size={14}/></button>
+            <div className="collection-games">
+              {favorites.length === 0 ? <small>Save games first to add them here.</small> : favorites.map(game =>
+                <label key={game.appid}><input type="checkbox" checked={collection.appids.includes(game.appid)} onChange={event => void setCollectionGame(collection.id, game.appid, event.target.checked).then(setCollections)}/>{game.name}</label>
+              )}
+            </div>
+          </div>
+        )}
+      </section>
+      <section className="library-card">
+        <div className="library-card-heading"><div><Save size={17}/><h3>Saved filter profiles</h3></div><span>{profiles.length}</span></div>
+        <form className="inline-create" onSubmit={event => { event.preventDefault(); void createProfile(); }}>
+          <input value={profileName} onChange={event => setProfileName(event.target.value)} placeholder="Profile name" maxLength={48}/>
+          <button className="primary-button" type="submit" disabled={!profileName.trim()}>Save</button>
+        </form>
+        {profiles.length === 0 ? <p className="library-empty">Save your current discovery filters for one-click reuse.</p> : profiles.map(profile =>
+          <div className="profile-row" key={profile.id}>
+            <div><strong>{profile.name}</strong><small>{profile.config.country.toUpperCase()} · {profile.config.currency} · {profile.config.multiplayer}</small></div>
+            <button className="secondary-button compact-button" onClick={() => { onApplyConfig(profile.config); setNotice(`Applied profile: ${profile.name}`); }}>Apply</button>
+            <button className="icon-button danger-button" title="Delete profile" onClick={() => void deleteProfile(profile.id).then(setProfiles)}><Trash2 size={14}/></button>
+          </div>
+        )}
+      </section>
+    </div>
+    <section className="library-card compare-card">
+      <div className="library-card-heading"><div><GitCompareArrows size={17}/><h3>Game comparison</h3></div><span>{selectedCompare.length}/4 selected</span></div>
+      {favorites.length === 0 ? <p className="library-empty">Add games to Favorites to compare them side by side.</p> : <>
+        <div className="compare-picker">{favorites.map(game => <label key={game.appid}><input type="checkbox" checked={selectedCompare.includes(game.appid)} disabled={!selectedCompare.includes(game.appid) && selectedCompare.length >= 4} onChange={event => setSelectedCompare(current => event.target.checked ? [...current, game.appid] : current.filter(id => id !== game.appid))}/>{game.name}</label>)}</div>
+        {compareGames.length > 0 && <div className="comparison-table"><div className="comparison-label">Game</div>{compareGames.map(game => <strong key={game.appid}>{game.name}</strong>)}
+          <div className="comparison-label">Price</div>{compareGames.map(game => <span key={game.appid}>{game.price?.final_formatted || "Unavailable"}</span>)}
+          <div className="comparison-label">Discount</div>{compareGames.map(game => <span key={game.appid}>{game.price?.discount_percent != null ? `${game.price.discount_percent}%` : "—"}</span>)}
+          <div className="comparison-label">Positive reviews</div>{compareGames.map(game => <span key={game.appid}>{game.reviews?.total_reviews ? `${Math.round(game.reviews.total_positive / game.reviews.total_reviews * 100)}% · ${game.reviews.total_reviews.toLocaleString()} reviews` : "Unavailable"}</span>)}
+          <div className="comparison-label">Genres</div>{compareGames.map(game => <span key={game.appid}>{game.details?.genres?.map(genre => genre.description).join(", ") || "Unavailable"}</span>)}
+          <div className="comparison-label">Platforms</div>{compareGames.map(game => <span key={game.appid}>{["Windows","Mac","Linux"].filter(platform => game.platforms?.[platform.toLowerCase() as "windows"|"mac"|"linux"]).join(", ") || "Unavailable"}</span>)}
+        </div>}
+      </>}
+    </section>
+  </div>;
+}

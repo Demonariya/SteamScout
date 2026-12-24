@@ -94,3 +94,20 @@ export interface DealAnalysis {
   observedAverage?: number;
   reviewPercent?: number;
 }
+
+
+export interface TasteProfile {
+  gamesAnalyzed: number;
+  preferredGenres: Array<{ name: string; weight: number }>;
+  preferredCategories: Array<{ name: string; weight: number }>;
+  multiplayerPreference: "multiplayer" | "single-player" | "mixed" | "unknown";
+  averageReviewPercent?: number;
+  averagePriceMinor?: number;
+  averageDiscountPercent?: number;
+}
+export interface GameRecommendation {
+  game: GameRecord;
+  score: number;
+  confidence: "high" | "medium" | "low";
+  reasons: string[];
+}

@@ -16,8 +16,9 @@ SteamScout is a Manifest V3 Chrome/Edge extension and full-page React dashboard 
 - Versioned JSON backup and restore for settings, favorites, collections, profiles, and price watches.
 - Price Watch checks regional Steam prices every six hours using `chrome.alarms` and sends browser notifications when a target is reached. The first check is scheduled shortly after a watch is added; checks require the browser to be running.
 - Regional price history stores up to 180 snapshots per game and region, with observed low/high/average and a deal signal. History starts when a watch is first checked; it is not Steam-wide historical pricing. Price history is included in JSON backup and restore.
+- Steam Deal Scanner retrieves live regional Specials, enriches offers with app details and Steam review summaries, and ranks discounts using a transparent normalized score. Historical signals are used only when at least two matching-region snapshots exist; suspiciously high prices versus tracked averages/lows are flagged instead of promoted. Missing signals are excluded from scoring and reduce confidence.
 - Premium dark dashboard and quick popup.
-- Unit tests for core price and multiplayer filter behavior.
+- Unit tests for core price, multiplayer filters, price history, backup validation and deal scoring.
 
 ## Known limitations
 This is an initial implementation slice, not the complete product. The region selector is a starter subset; currency mapping is provisional; multiplayer category matching currently uses English metadata; results are capped at 12. Price checks depend on Steam Store availability and browser alarm scheduling; Steam may omit prices for unavailable or unpriced apps. Browser notifications require notification permission.

@@ -1,5 +1,6 @@
 import type { PriceWatch } from "../types/steam";
 import { shouldNotifyPriceTarget } from "../services/price-watch";
+import { recordPriceHistory } from "../services/storage";
 
 const ALARM_NAME = "steam-scout-price-watch";
 const CHECK_INTERVAL_MINUTES = 360;
@@ -21,6 +22,7 @@ async function checkPriceWatches(): Promise<void> {
       const price = details?.success ? details.data?.price_overview?.final : undefined;
       if (typeof price !== "number" || !Number.isFinite(price)) continue;
 
+      await recordPriceHistory({ appid: watch.appid, name: details.data?.name || watch.name, country: watch.country, currency: details.data?.price_overview?.currency || watch.currency, priceMinor: price });
       const nextWatch: PriceWatch = { ...watch, name: details.data?.name || watch.name, currency: details.data?.price_overview?.currency || watch.currency, lastPriceMinor: price, lastCheckedAt: Date.now() };
       if (shouldNotifyPriceTarget(price, watch.targetPriceMinor, watch.notifiedAt)) {
         await chrome.notifications.create(`steam-scout-price-${watch.appid}-${watch.country}`, {

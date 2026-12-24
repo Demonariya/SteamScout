@@ -11,12 +11,15 @@ SteamScout is a Manifest V3 Chrome/Edge extension and full-page React dashboard 
 - Discovery filters now include genre, minimum discount, minimum positive review percentage, and minimum review count.
 - Custom filter rules support price, discount, review percentage/count, and genre predicates combined with AND, OR, or NOT.
 - Search enrichment capped at 24 results and fetched in batches of four, with cancellation and timeout handling.
-- Persistent configuration and favorites using `chrome.storage.local`.
+- Persistent configuration, favorites, collections, saved filter profiles, and price watches using `chrome.storage.local`.
+- Side-by-side comparison for up to four favorited games.
+- Versioned JSON backup and restore for settings, favorites, collections, profiles, and price watches.
+- Price Watch checks regional Steam prices every six hours using `chrome.alarms` and sends browser notifications when a target is reached. The first check is scheduled shortly after extension installation; checks require the browser to be running.
 - Premium dark dashboard and quick popup.
 - Unit tests for core price and multiplayer filter behavior.
 
 ## Known limitations
-This is an initial implementation slice, not the complete product. The region selector is a starter subset; currency mapping is provisional; multiplayer category matching currently uses English metadata; results are capped at 12. Profiles, nested custom filter builder, price watch, comparison, collections, charts, and import/export are not implemented. Browser API behavior, tests, typecheck, and production build still require verification.
+This is an initial implementation slice, not the complete product. The region selector is a starter subset; currency mapping is provisional; multiplayer category matching currently uses English metadata; results are capped at 12. Price checks depend on Steam Store availability and browser alarm scheduling; Steam may omit prices for unavailable or unpriced apps. Browser notifications require notification permission.
 
 ## Development
 ```bash

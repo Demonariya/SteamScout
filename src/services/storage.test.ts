@@ -9,7 +9,8 @@ const validBackup: SteamScoutBackup = {
   favorites: [{ appid: 10, name: "Test Game", supported: true, metadataStatus: "partial" }],
   collections: [{ id: "c1", name: "Co-op", description: "", appids: [10], createdAt: 1, updatedAt: 2 }],
   profiles: [{ id: "p1", name: "Budget", config: structuredClone(DEFAULT_CONFIG), createdAt: 1, updatedAt: 2 }],
-  priceWatches: []
+  priceWatches: [],
+  priceHistory: []
 };
 
 describe("parseBackup", () => {
@@ -20,12 +21,20 @@ describe("parseBackup", () => {
     const legacy = { ...validBackup } as SteamScoutBackup;
     delete legacy.priceWatches;
     expect(parseBackup(legacy).priceWatches).toEqual([]);
+    expect(parseBackup(legacy).priceHistory).toEqual([]);
   });
   it("accepts valid price watch records", () => {
     expect(parseBackup({ ...validBackup, priceWatches: [{ appid: 10, name: "Test Game", country: "us", currency: "USD", targetPriceMinor: 500 }] }).priceWatches).toHaveLength(1);
   });
   it("rejects malformed price watch records", () => {
     expect(() => parseBackup({ ...validBackup, priceWatches: [{ appid: -1, name: "Broken", country: "us", currency: "USD", targetPriceMinor: 0 }] })).toThrow(/invalid price watch/i);
+  });
+  it("accepts and preserves regional price history", () => {
+    const history = [{ appid: 10, name: "Test Game", country: "us", currency: "USD", points: [{ timestamp: 1, priceMinor: 500 }] }];
+    expect(parseBackup({ ...validBackup, priceHistory: history }).priceHistory).toEqual(history);
+  });
+  it("rejects malformed price history", () => {
+    expect(() => parseBackup({ ...validBackup, priceHistory: [{ appid: 10, name: "Broken", country: "us", currency: "USD", points: [{ timestamp: 1, priceMinor: -5 }] }] })).toThrow(/invalid price history/i);
   });
   it("rejects unknown schema versions", () => {
     expect(() => parseBackup({ ...validBackup, schemaVersion: 9 })).toThrow(/Unsupported backup version/);

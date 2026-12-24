@@ -48,7 +48,17 @@ export async function getReviewSummary(appid: number, signal?: AbortSignal): Pro
 export async function enrichGame(item: SteamSearchItem, country: string, language: string, signal?: AbortSignal): Promise<GameRecord> {
   try {
     const details = await getAppDetails(item.appid, country, language, signal);
-    return { ...item, details: details ?? undefined, metadataStatus: details ? "verified" : "partial" };
+    const reviews = await getReviewSummary(item.appid, signal).catch(error => {
+      if (signal?.aborted || (error instanceof DOMException && error.name === "AbortError")) throw error;
+      return undefined;
+    });
+    const price = details?.price_overview;
+    const enrichedPrice = item.price ?? (price ? {
+      currency: price.currency, initial: price.initial, final: price.final,
+      discount_percent: price.discount_percent, initial_formatted: price.initial_formatted,
+      final_formatted: price.final_formatted
+    } : undefined);
+    return { ...item, price: enrichedPrice, details: details ?? undefined, reviews, metadataStatus: details ? "verified" : "partial" };
   } catch (error) {
     if (signal?.aborted || (error instanceof DOMException && error.name === "AbortError")) throw error;
     return { ...item, metadataStatus: "partial" };
@@ -66,3 +76,16 @@ export function isMultiplayerVerified(game: GameRecord, mode: string): boolean {
 }
 
 export function getStoreUrl(appid: number): string { return `${BASE}/app/${appid}/`; }
+
+
+export async function getSteamSpecials(country: string, language: string, signal?: AbortSignal): Promise<SteamSearchItem[]> {
+  const url = new URL(`${BASE}/api/featuredcategories/`);
+  url.search = new URLSearchParams({ cc: country, l: language }).toString();
+  const data = await fetchJson<{ specials?: { items?: Array<{ id: number; name: string; header_image?: string }> } }>(url.toString(), signal);
+  return (data.specials?.items ?? [])
+    .filter(item => Number.isSafeInteger(item.id) && item.id > 0 && typeof item.name === "string")
+    .map(item => ({
+      appid: item.id, name: item.name, tiny_image: item.header_image,
+      supported: true
+    }));
+}

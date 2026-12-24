@@ -22,9 +22,6 @@ SteamScout is a Manifest V3 Chrome/Edge extension and full-page React dashboard 
 - Unit tests for core price, multiplayer filters, price history, backup validation, deal scoring and taste-profile recommendations.
 
 ## Known limitations
-This is an initial implementation slice, not the complete product. The region selector is a starter subset; currency mapping is provisional; multiplayer category matching currently uses English metadata; results are capped at 12. Price checks depend on Steam Store availability and browser alarm scheduling; Steam may omit prices for unavailable or unpriced apps. Browser notifications require notification permission.
-
-## Known limitations
 This is an initial implementation slice, not the complete product. The region selector is a starter subset; currency mapping is provisional; multiplayer category matching currently uses English metadata; results are capped at 12. Price checks depend on Steam Store availability and browser alarm scheduling; Steam may omit prices for unavailable or unpriced apps. Browser notifications require notification permission. Community Intelligence measures review sentiment and volume only; it does not report live player counts or player-growth trends.
 
 ## Development

@@ -1,8 +1,54 @@
+import type { PriceWatch } from "../types/steam";
+
+const ALARM_NAME = "steam-scout-price-watch";
+const CHECK_INTERVAL_MINUTES = 360;
+
+async function checkPriceWatches(): Promise<void> {
+  const stored = await chrome.storage.local.get("steamScout.priceWatches");
+  const watches = Array.isArray(stored["steamScout.priceWatches"])
+    ? stored["steamScout.priceWatches"] as PriceWatch[]
+    : [];
+
+  for (const watch of watches) {
+    try {
+      const url = new URL("https://store.steampowered.com/api/appdetails");
+      url.search = new URLSearchParams({ appids: String(watch.appid), cc: watch.country, l: "english" }).toString();
+      const response = await fetch(url.toString(), { headers: { Accept: "application/json" } });
+      if (!response.ok) continue;
+      const payload = await response.json() as Record<string, { success: boolean; data?: { price_overview?: { final: number; currency: string }; name?: string } }>;
+      const details = payload[String(watch.appid)];
+      const price = details?.success ? details.data?.price_overview?.final : undefined;
+      if (typeof price !== "number" || !Number.isFinite(price)) continue;
+
+      const nextWatch: PriceWatch = { ...watch, name: details.data?.name || watch.name, currency: details.data?.price_overview?.currency || watch.currency, lastPriceMinor: price, lastCheckedAt: Date.now() };
+      if (price <= watch.targetPriceMinor && !watch.notifiedAt) {
+        await chrome.notifications.create(`steam-scout-price-${watch.appid}-${watch.country}`, {
+          type: "basic",
+          iconUrl: "icons/icon128.png",
+          title: "SteamScout price target reached",
+          message: `${nextWatch.name} is now at or below your target price.`,
+          priority: 1
+        });
+        nextWatch.notifiedAt = Date.now();
+      } else if (price > watch.targetPriceMinor) {
+        nextWatch.notifiedAt = undefined;
+      }
+      const latest = await chrome.storage.local.get("steamScout.priceWatches");
+      const current = Array.isArray(latest["steamScout.priceWatches"]) ? latest["steamScout.priceWatches"] as PriceWatch[] : [];
+      const updated = current.map(item => item.appid === watch.appid && item.country === watch.country ? nextWatch : item);
+      await chrome.storage.local.set({ "steamScout.priceWatches": updated });
+    } catch {
+      // A failed Steam request is retried during the next scheduled check.
+    }
+  }
+}
+
 chrome.runtime.onInstalled.addListener(() => {
-  chrome.alarms.create("steam-scout-maintenance", { periodInMinutes: 60 });
+  chrome.alarms.create(ALARM_NAME, { periodInMinutes: CHECK_INTERVAL_MINUTES });
 });
-chrome.alarms.onAlarm.addListener(async alarm => {
-  if (alarm.name !== "steam-scout-maintenance") return;
-  // MV3 maintenance hook. Price checks will be scheduled per opted-in watch item.
-  await chrome.storage.local.set({ "steamScout.lastMaintenance": Date.now() });
+chrome.runtime.onStartup.addListener(() => {
+  chrome.alarms.create(ALARM_NAME, { periodInMinutes: CHECK_INTERVAL_MINUTES });
+});
+chrome.alarms.onAlarm.addListener(alarm => {
+  if (alarm.name === ALARM_NAME) void checkPriceWatches();
 });

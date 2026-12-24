@@ -75,7 +75,7 @@ export function analyzeDeal(game: GameRecord, history?: PriceHistoryRecord): Dea
   const verdict: DealAnalysis["verdict"] = !validDiscount ? "insufficient-data"
     : misleading ? "misleading"
     : confidence === "low" ? "insufficient-data"
-    : score >= 75 ? "excellent"
+    : score >= 75 && confidence === "high" ? "excellent"
     : score >= 55 ? "good" : "ordinary";
 
   return { appid: game.appid, score, confidence, verdict, reasons, warnings, observedLow, observedAverage, reviewPercent };

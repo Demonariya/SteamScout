@@ -1,11 +1,12 @@
-import { DEFAULT_CONFIG, type DiscoveryConfig, type GameRecord, type GameCollection, type SavedFilterProfile, type SteamScoutBackup } from "../types/steam";
+import { DEFAULT_CONFIG, type DiscoveryConfig, type GameRecord, type GameCollection, type SavedFilterProfile, type SteamScoutBackup, type PriceHistoryRecord } from "../types/steam";
 
 const KEYS = {
   config: "steamScout.config",
   favorites: "steamScout.favorites",
   collections: "steamScout.collections",
   profiles: "steamScout.profiles",
-  priceWatches: "steamScout.priceWatches"
+  priceWatches: "steamScout.priceWatches",
+  priceHistory: "steamScout.priceHistory"
 } as const;
 
 const clone = <T,>(value: T): T => structuredClone(value);
@@ -93,10 +94,10 @@ export async function deleteProfile(id: string): Promise<SavedFilterProfile[]> {
 }
 
 export async function createBackup(): Promise<SteamScoutBackup> {
-  const [config, favorites, collections, profiles, priceWatches] = await Promise.all([
-    loadConfig(), loadFavorites(), loadCollections(), loadProfiles(), loadPriceWatches()
+  const [config, favorites, collections, profiles, priceWatches, priceHistory] = await Promise.all([
+    loadConfig(), loadFavorites(), loadCollections(), loadProfiles(), loadPriceWatches(), loadPriceHistory()
   ]);
-  return { schemaVersion: 1, exportedAt: Date.now(), config, favorites, collections, profiles, priceWatches };
+  return { schemaVersion: 1, exportedAt: Date.now(), config, favorites, collections, profiles, priceWatches, priceHistory };
 }
 
 export function parseBackup(input: unknown): SteamScoutBackup {
@@ -104,7 +105,7 @@ export function parseBackup(input: unknown): SteamScoutBackup {
   const value = input as Partial<SteamScoutBackup>;
   if (value.schemaVersion !== 1) throw new Error("Unsupported backup version. Expected schema version 1.");
   if (!value.config || typeof value.config !== "object") throw new Error("Backup is missing discovery settings.");
-  if (!Array.isArray(value.favorites) || !Array.isArray(value.collections) || !Array.isArray(value.profiles) || (value.priceWatches !== undefined && !Array.isArray(value.priceWatches))) {
+  if (!Array.isArray(value.favorites) || !Array.isArray(value.collections) || !Array.isArray(value.profiles) || (value.priceWatches !== undefined && !Array.isArray(value.priceWatches)) || (value.priceHistory !== undefined && !Array.isArray(value.priceHistory))) {
     throw new Error("Backup is missing favorites, collections, or saved profiles.");
   }
   if (value.favorites.some(game => !game || !Number.isSafeInteger(game.appid) || game.appid <= 0 || typeof game.name !== "string")) {
@@ -119,6 +120,9 @@ export function parseBackup(input: unknown): SteamScoutBackup {
   if ((value.priceWatches ?? []).some(item => !item || !Number.isSafeInteger(item.appid) || item.appid <= 0 || typeof item.name !== "string" || typeof item.country !== "string" || typeof item.currency !== "string" || !Number.isFinite(item.targetPriceMinor) || item.targetPriceMinor < 0)) {
     throw new Error("Backup contains an invalid price watch.");
   }
+  if ((value.priceHistory ?? []).some(record => !record || !Number.isSafeInteger(record.appid) || record.appid <= 0 || typeof record.name !== "string" || typeof record.country !== "string" || typeof record.currency !== "string" || !Array.isArray(record.points) || record.points.some(point => !point || !Number.isFinite(point.timestamp) || !Number.isFinite(point.priceMinor) || point.priceMinor < 0))) {
+    throw new Error("Backup contains invalid price history.");
+  }
   return {
     schemaVersion: 1,
     exportedAt: Number.isFinite(value.exportedAt) ? Number(value.exportedAt) : Date.now(),
@@ -126,7 +130,8 @@ export function parseBackup(input: unknown): SteamScoutBackup {
     favorites: value.favorites,
     collections: value.collections,
     profiles: value.profiles,
-    priceWatches: value.priceWatches ?? []
+    priceWatches: value.priceWatches ?? [],
+    priceHistory: value.priceHistory ?? []
   };
 }
 
@@ -137,7 +142,8 @@ export async function restoreBackup(backup: SteamScoutBackup): Promise<void> {
     [KEYS.favorites]: backup.favorites,
     [KEYS.collections]: backup.collections,
     [KEYS.profiles]: backup.profiles,
-    [KEYS.priceWatches]: backup.priceWatches ?? []
+    [KEYS.priceWatches]: backup.priceWatches ?? [],
+    [KEYS.priceHistory]: backup.priceHistory ?? []
   });
 }
 
@@ -164,4 +170,22 @@ export async function deletePriceWatch(appid: number, country: string): Promise<
   const next = (await loadPriceWatches()).filter(item => item.appid !== appid || item.country !== country);
   if (storageAvailable()) await chrome.storage.local.set({ [KEYS.priceWatches]: next });
   return next;
+}
+
+
+export async function loadPriceHistory(): Promise<PriceHistoryRecord[]> {
+  if (!storageAvailable()) return [];
+  const data = await chrome.storage.local.get(KEYS.priceHistory);
+  return Array.isArray(data[KEYS.priceHistory]) ? data[KEYS.priceHistory] as PriceHistoryRecord[] : [];
+}
+
+export async function recordPriceHistory(entry: { appid: number; name: string; country: string; currency: string; priceMinor: number; timestamp?: number }): Promise<void> {
+  if (!storageAvailable() || !Number.isSafeInteger(entry.appid) || entry.appid <= 0 || !Number.isFinite(entry.priceMinor) || entry.priceMinor < 0) return;
+  const history = await loadPriceHistory();
+  const index = history.findIndex(item => item.appid === entry.appid && item.country === entry.country);
+  const record: PriceHistoryRecord = index >= 0
+    ? { ...history[index], name: entry.name, currency: entry.currency, points: [...history[index].points, { timestamp: entry.timestamp ?? Date.now(), priceMinor: entry.priceMinor }].slice(-180) }
+    : { appid: entry.appid, name: entry.name, country: entry.country, currency: entry.currency, points: [{ timestamp: entry.timestamp ?? Date.now(), priceMinor: entry.priceMinor }] };
+  const next = index >= 0 ? history.map((item, i) => i === index ? record : item) : [...history, record];
+  await chrome.storage.local.set({ [KEYS.priceHistory]: next });
 }

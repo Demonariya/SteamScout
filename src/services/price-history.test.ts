@@ -22,6 +22,6 @@ describe("getPriceInsight", () => {
     expect(getPriceInsight(record([]))).toBeNull();
   });
   it("does not claim a trend with one sample", () => {
-    expect(getPriceInsight(record([500])?.signal).toBe("insufficient-data");
+    expect(getPriceInsight(record([500]))?.signal).toBe("insufficient-data");
   });
 });

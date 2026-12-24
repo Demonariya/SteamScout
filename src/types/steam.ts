@@ -54,6 +54,7 @@ export interface SteamScoutBackup {
   collections: GameCollection[];
   profiles: SavedFilterProfile[];
   priceWatches?: PriceWatch[];
+  priceHistory?: PriceHistoryRecord[];
 }
 
 
@@ -66,4 +67,17 @@ export interface PriceWatch {
   lastPriceMinor?: number;
   lastCheckedAt?: number;
   notifiedAt?: number;
+}
+
+
+export interface PriceHistoryPoint {
+  timestamp: number;
+  priceMinor: number;
+}
+export interface PriceHistoryRecord {
+  appid: number;
+  name: string;
+  country: string;
+  currency: string;
+  points: PriceHistoryPoint[];
 }

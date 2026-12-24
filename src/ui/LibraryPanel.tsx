@@ -54,7 +54,7 @@ export function LibraryPanel({ favorites, config, onApplyConfig, onImportFavorit
     const raw = watchTargets[key] ?? "";
     const target = Number(raw);
     if (!raw.trim() || !Number.isFinite(target) || target < 0) { setNotice("Enter a valid target price."); return; }
-    const next = await savePriceWatch({ appid: game.appid, name: game.name, country: config.country, currency: game.price?.currency || config.currency, targetPriceMinor: majorToMinor(target, game.price?.currency || config.currency) });
+    const next = await savePriceWatch({ ...(priceWatches.find(item => item.appid === game.appid && item.country === config.country) ?? {}), appid: game.appid, name: game.name, country: config.country, currency: game.price?.currency || config.currency, targetPriceMinor: majorToMinor(target, game.price?.currency || config.currency), notifiedAt: undefined });
     setPriceWatches(next); setNotice(`Price alert saved for ${game.name}. Checks run every 6 hours while the browser is running.`);
   }
 

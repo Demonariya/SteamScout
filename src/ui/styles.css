@@ -66,3 +66,4 @@
 .deal-signal.below-average{color:#9bb9ff;background:rgba(90,130,220,.12)}
 .deal-signal.above-average{color:#e6bd7a;background:rgba(200,150,70,.1)}
 @media(max-width:1050px){.price-history-row{grid-template-columns:1fr;gap:9px}.price-history-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.deal-signal.at-average{color:#b6c0d0;background:rgba(150,165,185,.1)}

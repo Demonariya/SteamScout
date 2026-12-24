@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Download, FolderPlus, GitCompareArrows, Import, Save, Trash2, Upload } from "lucide-react";
+import { Download, FolderPlus, GitCompareArrows, Save, Trash2, Upload } from "lucide-react";
 import type { DiscoveryConfig, GameRecord, GameCollection, SavedFilterProfile } from "../types/steam";
 import {
   createBackup, deleteCollection, deleteProfile, loadCollections, loadProfiles,
@@ -10,10 +10,11 @@ interface Props {
   favorites: GameRecord[];
   config: DiscoveryConfig;
   onApplyConfig: (config: DiscoveryConfig) => void;
+  onImportFavorites: (favorites: GameRecord[]) => void;
 }
 const makeId = () => `ss-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 
-export function LibraryPanel({ favorites, config, onApplyConfig }: Props) {
+export function LibraryPanel({ favorites, config, onApplyConfig, onImportFavorites }: Props) {
   const [collections, setCollections] = useState<GameCollection[]>([]);
   const [profiles, setProfiles] = useState<SavedFilterProfile[]>([]);
   const [collectionName, setCollectionName] = useState("");

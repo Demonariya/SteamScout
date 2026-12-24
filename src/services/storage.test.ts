@@ -8,7 +8,8 @@ const validBackup: SteamScoutBackup = {
   config: structuredClone(DEFAULT_CONFIG),
   favorites: [{ appid: 10, name: "Test Game", supported: true, metadataStatus: "partial" }],
   collections: [{ id: "c1", name: "Co-op", description: "", appids: [10], createdAt: 1, updatedAt: 2 }],
-  profiles: [{ id: "p1", name: "Budget", config: structuredClone(DEFAULT_CONFIG), createdAt: 1, updatedAt: 2 }]
+  profiles: [{ id: "p1", name: "Budget", config: structuredClone(DEFAULT_CONFIG), createdAt: 1, updatedAt: 2 }],
+  priceWatches: []
 };
 
 describe("parseBackup", () => {

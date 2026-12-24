@@ -103,6 +103,7 @@ export interface TasteProfile {
   multiplayerPreference: "multiplayer" | "single-player" | "mixed" | "unknown";
   averageReviewPercent?: number;
   averagePriceMinor?: number;
+  priceCurrency?: string;
   averageDiscountPercent?: number;
 }
 export interface GameRecommendation {

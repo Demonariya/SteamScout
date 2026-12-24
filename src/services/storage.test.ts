@@ -20,6 +20,7 @@ describe("parseBackup", () => {
   it("keeps legacy backups compatible and defaults price watches to an empty list", () => {
     const legacy = { ...validBackup } as SteamScoutBackup;
     delete legacy.priceWatches;
+    delete legacy.priceHistory;
     expect(parseBackup(legacy).priceWatches).toEqual([]);
     expect(parseBackup(legacy).priceHistory).toEqual([]);
   });

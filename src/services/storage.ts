@@ -4,7 +4,8 @@ const KEYS = {
   config: "steamScout.config",
   favorites: "steamScout.favorites",
   collections: "steamScout.collections",
-  profiles: "steamScout.profiles"
+  profiles: "steamScout.profiles",
+  priceWatches: "steamScout.priceWatches"
 } as const;
 
 const clone = <T,>(value: T): T => structuredClone(value);
@@ -133,4 +134,26 @@ export async function restoreBackup(backup: SteamScoutBackup): Promise<void> {
     [KEYS.collections]: backup.collections,
     [KEYS.profiles]: backup.profiles
   });
+}
+
+
+export async function loadPriceWatches(): Promise<import("../types/steam").PriceWatch[]> {
+  if (!storageAvailable()) return [];
+  const data = await chrome.storage.local.get(KEYS.priceWatches);
+  return Array.isArray(data[KEYS.priceWatches]) ? data[KEYS.priceWatches] as import("../types/steam").PriceWatch[] : [];
+}
+
+export async function savePriceWatch(watch: import("../types/steam").PriceWatch): Promise<import("../types/steam").PriceWatch[]> {
+  const current = await loadPriceWatches();
+  const next = current.some(item => item.appid === watch.appid && item.country === watch.country)
+    ? current.map(item => item.appid === watch.appid && item.country === watch.country ? watch : item)
+    : [...current, watch];
+  if (storageAvailable()) await chrome.storage.local.set({ [KEYS.priceWatches]: next });
+  return next;
+}
+
+export async function deletePriceWatch(appid: number, country: string): Promise<import("../types/steam").PriceWatch[]> {
+  const next = (await loadPriceWatches()).filter(item => item.appid !== appid || item.country !== country);
+  if (storageAvailable()) await chrome.storage.local.set({ [KEYS.priceWatches]: next });
+  return next;
 }

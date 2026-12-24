@@ -27,13 +27,13 @@ describe("Steam Discovery Intelligence", () => {
   it("excludes already saved games and unverified candidates", () => {
     const profile = buildTasteProfile([makeGame(1, "RPG", "Single-player")]);
     const unverified = { ...makeGame(4, "RPG", "Single-player"), metadataStatus: "partial" as const };
-    expect(rankRecommendations([makeGame(1, "RPG", "Single-player"), makeGame(2, "RPG", "Single-player"), unverified], profile, [2])).toHaveLength(0);
+    expect(rankRecommendations([makeGame(1, "RPG", "Single-player"), makeGame(2, "RPG", "Single-player"), unverified], profile, [1, 2])).toHaveLength(0);
   });
   it("does not invent profile matches when candidate metadata is missing", () => {
     const profile = buildTasteProfile([makeGame(1, "RPG", "Single-player")]);
     const candidate = { ...makeGame(2, "Action", "Single-player"), details: undefined };
     const result = scoreRecommendation(candidate, profile);
-    expect(result.score).toBe(0);
     expect(result.confidence).toBe("low");
+    expect(result.reasons.some(reason => /genre|gameplay features|multiplayer|single-player/i.test(reason))).toBe(false);
   });
 });

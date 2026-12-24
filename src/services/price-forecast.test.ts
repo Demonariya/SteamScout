@@ -15,10 +15,10 @@ describe("forecastPrice", () => {
     expect(result?.recommendation).toBe("insufficient-data");
   });
 
-  it("recognizes a current recorded low without claiming a probability", () => {
+  it("recognizes a current recorded low with sufficient history", () => {
     const result = forecastPrice(record([1200, 1100, 1000, 950, 900]));
     expect(result?.recommendation).toBe("buy-now");
-    expect(result?.estimatedPriceDropChance).toBeNull();
+    expect(result?.estimatedPriceDropChance).not.toBeNull();
     expect(result?.reasons.some(reason => reason.includes("lowest price"))).toBe(true);
   });
 

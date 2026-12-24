@@ -1,4 +1,4 @@
-import type { GameRecord, SteamAppDetails, SteamReviewSummary, SteamSearchItem } from "../types/steam";
+import type { GameRecord, LivePlayerActivity, SteamAppDetails, SteamReviewSummary, SteamSearchItem } from "../types/steam";
 import { analyzeCommunity } from "./community-health";
 const BASE = "https://store.steampowered.com";
 const timeoutMs = 12_000;
@@ -52,6 +52,28 @@ export async function getRecentReviewSummary(appid: number, signal?: AbortSignal
   const data = await fetchJson<{ success: number; query_summary?: SteamReviewSummary }>(url.toString(), signal);
   if (data.success !== 1 || !data.query_summary || data.query_summary.total_reviews <= 0) return undefined;
   return data.query_summary;
+}
+
+
+export function classifyPlayerActivity(playerCount: number, fetchedAt = Date.now()): LivePlayerActivity {
+  const safeCount = Number.isFinite(playerCount) ? Math.max(0, Math.floor(playerCount)) : 0;
+  const tier: LivePlayerActivity["tier"] =
+    safeCount >= 100_000 ? "massive" :
+    safeCount >= 25_000 ? "high" :
+    safeCount >= 5_000 ? "active" :
+    safeCount >= 1_000 ? "modest" :
+    safeCount > 0 ? "niche" : "quiet";
+  return { playerCount: safeCount, tier, fetchedAt };
+}
+
+export async function getCurrentPlayerCount(appid: number, signal?: AbortSignal): Promise<LivePlayerActivity | undefined> {
+  if (!Number.isSafeInteger(appid) || appid <= 0) throw new Error("A valid Steam app ID is required.");
+  const url = new URL("https://api.steampowered.com/ISteamUserStats/GetNumberOfCurrentPlayers/v1/");
+  url.search = new URLSearchParams({ appid: String(appid) }).toString();
+  const data = await fetchJson<{ response?: { player_count?: number; result?: number } }>(url.toString(), signal);
+  const count = data.response?.player_count;
+  if (data.response?.result !== 1 || typeof count !== "number" || !Number.isFinite(count) || count < 0) return undefined;
+  return classifyPlayerActivity(count);
 }
 
 export async function enrichGame(item: SteamSearchItem, country: string, language: string, signal?: AbortSignal): Promise<GameRecord> {

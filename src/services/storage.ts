@@ -104,7 +104,7 @@ export function parseBackup(input: unknown): SteamScoutBackup {
   const value = input as Partial<SteamScoutBackup>;
   if (value.schemaVersion !== 1) throw new Error("Unsupported backup version. Expected schema version 1.");
   if (!value.config || typeof value.config !== "object") throw new Error("Backup is missing discovery settings.");
-  if (!Array.isArray(value.favorites) || !Array.isArray(value.collections) || !Array.isArray(value.profiles)) {
+  if (!Array.isArray(value.favorites) || !Array.isArray(value.collections) || !Array.isArray(value.profiles) || (value.priceWatches !== undefined && !Array.isArray(value.priceWatches))) {
     throw new Error("Backup is missing favorites, collections, or saved profiles.");
   }
   if (value.favorites.some(game => !game || !Number.isSafeInteger(game.appid) || game.appid <= 0 || typeof game.name !== "string")) {

@@ -43,6 +43,13 @@ export function scoreRecommendation(game: GameRecord, profile: TasteProfile): Ga
     available += 10;
     if (game.price.final <= profile.averagePriceMinor * 1.15) { score += 10; reasons.push("Regional price is close to or below your usual saved-game price."); }
   }
+  if (game.price && profile.averageDiscountPercent !== undefined) {
+    available += 10;
+    if (game.price.discount_percent >= profile.averageDiscountPercent) {
+      score += 10;
+      reasons.push("Current discount meets or exceeds the discount level seen in your saved games.");
+    }
+  }
   if (!reasons.length) reasons.push("Candidate retrieved from the live Steam Store; profile overlap is limited.");
   const confidence = available >= 75 ? "high" : available >= 40 ? "medium" : "low";
   return { game, score: available ? Math.round(score / available * 100) : 0, confidence, reasons };

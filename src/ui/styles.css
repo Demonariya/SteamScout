@@ -67,3 +67,24 @@
 .deal-signal.above-average{color:#e6bd7a;background:rgba(200,150,70,.1)}
 @media(max-width:1050px){.price-history-row{grid-template-columns:1fr;gap:9px}.price-history-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .deal-signal.at-average{color:#b6c0d0;background:rgba(150,165,185,.1)}
+
+
+.deal-scanner-panel{margin-top:28px;padding-top:18px;border-top:1px solid var(--border,#252e3b)}
+.deal-disclaimer{margin:-2px 0 14px;padding:10px 12px;border:1px solid rgba(125,150,190,.18);border-radius:8px;color:var(--muted,#8995a8);font-size:11px;line-height:1.5}
+.deal-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
+.deal-card{overflow:hidden;border:1px solid var(--border,#252e3b);border-radius:11px;background:var(--panel,#111722)}
+.deal-card-art{height:125px;position:relative;background:#151b25}
+.deal-card-art img{width:100%;height:100%;object-fit:cover}
+.deal-verdict{position:absolute;left:9px;top:9px;padding:5px 8px;border-radius:5px;background:#101722eF;color:#b8c4d5;font-size:9px;text-transform:uppercase;letter-spacing:.06em}
+.deal-verdict.excellent{color:#8ce0b7}.deal-verdict.good{color:#a9c1ff}.deal-verdict.misleading{color:#f0b17f}.deal-verdict.insufficient-data{color:#a0a9b8}
+.deal-card-body{padding:12px}
+.deal-card-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.deal-card-heading h3{font-size:13px;margin:0;line-height:1.4}
+.deal-card-heading>strong{font-size:18px;white-space:nowrap}
+.deal-card-heading>strong small{font-size:9px;color:var(--muted);font-weight:500}
+.deal-card-price{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:12px 0 8px;font-size:12px}
+.deal-card-price b{color:#83d7ad;font-size:10px}.deal-card-price del{color:var(--muted);font-size:10px}
+.deal-confidence{font-size:9px;color:var(--muted);margin:8px 0}
+.deal-reason,.deal-warning{font-size:10px;line-height:1.45;margin:6px 0;color:#8fc9ad}
+.deal-warning{color:#d8ae78}
+.deal-open{display:flex;align-items:center;gap:6px;margin-top:12px;padding-top:10px;border-top:1px solid var(--border);font-size:10px;color:var(--accent,#9bb8f5);text-decoration:none}
